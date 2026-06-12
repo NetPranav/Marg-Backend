@@ -2,27 +2,54 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-)
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
 
-# Core API v1 routing list
+from accounts.urls import auth_urlpatterns, user_urlpatterns
+from warehouses.urls import warehouse_urlpatterns, dock_urlpatterns
+from fleet.urls import driver_urlpatterns, truck_urlpatterns
+from operations.urls import dashboard_urlpatterns
+from optimization.transit_views import (
+    TransitLiveView, TransitShipmentsView, TransitTrucksView,
+)
+
+# Core API v1 routing
 api_v1_patterns = [
-    # Auth endpoints
-    path('auth/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    
-    # Sub-app endpoints
+    # Authentication endpoints
+    path('auth/', include(auth_urlpatterns)),
+
+    # Resource endpoints
+    path('users/', include(user_urlpatterns)),
+    path('organizations/', include('organizations.urls')),
+    path('factories/', include('factories.urls')),
+    path('warehouses/', include(warehouse_urlpatterns)),
+    path('docks/', include(dock_urlpatterns)),
+    path('trucks/', include(truck_urlpatterns)),
+    path('drivers/', include(driver_urlpatterns)),
+    path('shipments/', include('shipments.urls')),
+
+    # Phase 2 endpoints
+    path('notifications/', include('notifications.urls')),
+    path('audit-logs/', include('audit.urls')),
+    path('dashboard/', include(dashboard_urlpatterns)),
+
+    # Phase 3 endpoints — Intelligence Layer
+    path('telemetry/', include('telemetry.urls')),
+    path('geofences/', include('geofencing.urls')),
+    path('', include('optimization.urls')),  # dock-recommendations/ and return-loads/
+
+    # Transit Dashboard
+    path('transit/live/', TransitLiveView.as_view(), name='transit-live'),
+    path('transit/shipments/', TransitShipmentsView.as_view(), name='transit-shipments'),
+    path('transit/trucks/', TransitTrucksView.as_view(), name='transit-trucks'),
+
+    # System endpoints
     path('', include('common.urls')),
-    path('users/', include('users.urls')),
-    
-    # OpenAPI and API Documentation endpoints
+
+    # OpenAPI and API Documentation
     path('schema/', SpectacularAPIView.as_view(), name='schema'),
     path('schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
