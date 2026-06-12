@@ -9,7 +9,11 @@ from drf_spectacular.views import (
 )
 
 from accounts.urls import auth_urlpatterns, user_urlpatterns
-from warehouses.urls import warehouse_urlpatterns, dock_urlpatterns
+from warehouses.urls import (
+    warehouse_urlpatterns, dock_urlpatterns,
+    rack_urlpatterns, shelf_urlpatterns,
+    parcel_urlpatterns, slotting_urlpatterns,
+)
 from fleet.urls import driver_urlpatterns, truck_urlpatterns
 from operations.urls import dashboard_urlpatterns
 from optimization.transit_views import (
@@ -40,6 +44,15 @@ api_v1_patterns = [
     path('telemetry/', include('telemetry.urls')),
     path('geofences/', include('geofencing.urls')),
     path('', include('optimization.urls')),  # dock-recommendations/ and return-loads/
+
+    # Phase 7 — Slotting & Space Optimization
+    path('racks/', include(rack_urlpatterns)),
+    path('shelves/', include(shelf_urlpatterns)),
+    path('parcels/', include(parcel_urlpatterns)),
+    path('', include(slotting_urlpatterns)),
+
+    # Phase 8 — Logistics Marketplace & Lot Management
+    path('logistics/', include('logistics.urls')),
 
     # Transit Dashboard
     path('transit/live/', TransitLiveView.as_view(), name='transit-live'),

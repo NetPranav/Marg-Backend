@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'fleet.apps.FleetConfig',
     'shipments.apps.ShipmentsConfig',
     'operations.apps.OperationsConfig',
+    'logistics.apps.LogisticsConfig',
     'notifications.apps.NotificationsConfig',
     'audit.apps.AuditConfig',
     

@@ -63,5 +63,41 @@ class ShipmentCreateSerializer(serializers.ModelSerializer):
             'factory', 'destination_warehouse',
             'assigned_truck', 'assigned_driver',
             'shipment_type', 'priority',
-            'expected_dispatch_time', 'expected_arrival_time',
+            'expected_dispatch_time', 'expected_arrival_time', 'lot'
         )
+
+# ─── Phase 8: Lot Serializers ───────────────────────────────────────────────
+
+from .models import Lot, LotParcel
+
+class LotParcelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LotParcel
+        fields = '__all__'
+        read_only_fields = ('id', 'lot', 'created_at', 'updated_at')
+
+
+class LotSerializer(serializers.ModelSerializer):
+    parcels = LotParcelSerializer(many=True, read_only=True)
+    factory_name = serializers.CharField(source='factory.name', read_only=True)
+    destination_name = serializers.CharField(source='destination_warehouse.name', read_only=True)
+    assigned_logistics_name = serializers.CharField(source='assigned_logistics_company.name', read_only=True, default=None)
+    
+    class Meta:
+        model = Lot
+        fields = '__all__'
+        read_only_fields = ('id', 'lot_number', 'created_by', 'created_at', 'updated_at')
+
+class LotCreateSerializer(serializers.ModelSerializer):
+    parcels = LotParcelSerializer(many=True, required=False)
+
+    class Meta:
+        model = Lot
+        fields = ('factory', 'destination_warehouse', 'status', 'expected_dispatch_date', 'parcels')
+
+    def create(self, validated_data):
+        parcels_data = validated_data.pop('parcels', [])
+        lot = Lot.objects.create(**validated_data)
+        for parcel_data in parcels_data:
+            LotParcel.objects.create(lot=lot, **parcel_data)
+        return lot

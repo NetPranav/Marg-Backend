@@ -370,3 +370,55 @@ class ShipmentViewSet(viewsets.ModelViewSet):
             'data': ETAPredictionSerializer(prediction).data,
         })
 
+
+# ─── Phase 8: Lot Views ──────────────────────────────────────────────────
+
+from .models import Lot, LotParcel
+from .serializers import LotSerializer, LotCreateSerializer, LotParcelSerializer
+
+@extend_schema_view(
+    list=extend_schema(tags=['Lots'], summary='List lots'),
+    create=extend_schema(tags=['Lots'], summary='Create a lot'),
+    retrieve=extend_schema(tags=['Lots'], summary='Get lot detail'),
+    partial_update=extend_schema(tags=['Lots'], summary='Update a lot'),
+    destroy=extend_schema(tags=['Lots'], summary='Delete a lot'),
+)
+class LotViewSet(viewsets.ModelViewSet):
+    """
+    Manage Lots (collections of parcels) before they become Shipments.
+    """
+    http_method_names = ['get', 'post', 'patch', 'delete']
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return LotCreateSerializer
+        return LotSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Lot.objects.select_related(
+            'factory', 'destination_warehouse', 'assigned_logistics_company'
+        ).prefetch_related('parcels')
+
+        if user.role == UserRole.SUPER_ADMIN:
+            return qs.all()
+        if user.role == UserRole.FACTORY_MANAGER:
+            return qs.filter(factory__organization=user.organization)
+        return qs.none()
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+@extend_schema_view(
+    list=extend_schema(tags=['Lots'], summary='List parcels'),
+    create=extend_schema(tags=['Lots'], summary='Create a parcel'),
+    retrieve=extend_schema(tags=['Lots'], summary='Get parcel detail'),
+    partial_update=extend_schema(tags=['Lots'], summary='Update a parcel'),
+    destroy=extend_schema(tags=['Lots'], summary='Delete a parcel'),
+)
+class LotParcelViewSet(viewsets.ModelViewSet):
+    serializer_class = LotParcelSerializer
+    queryset = LotParcel.objects.all()
+    http_method_names = ['get', 'post', 'patch', 'delete']
+    filterset_fields = ['lot']

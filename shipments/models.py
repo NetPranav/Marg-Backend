@@ -2,12 +2,80 @@ import uuid
 from django.db import models
 from django.conf import settings
 from common.models import TimestampMixin
-from common.enums import ShipmentType, ShipmentPriority, ShipmentStatus
+from common.enums import ShipmentType, ShipmentPriority, ShipmentStatus, ParcelPriority, LotStatus
 
 
 def generate_shipment_number():
     """Generate a unique shipment number: SHP-XXXXXXXX."""
     return f"SHP-{uuid.uuid4().hex[:8].upper()}"
+
+
+def generate_lot_number():
+    """Generate a unique lot number: LOT-XXXXXXXX."""
+    return f"LOT-{uuid.uuid4().hex[:8].upper()}"
+
+
+class Lot(TimestampMixin, models.Model):
+    """
+    A batch of parcels created by the factory, intended for a specific destination.
+    Can be negotiated with logistics companies before generating a shipment.
+    """
+    lot_number = models.CharField(
+        max_length=20, unique=True, default=generate_lot_number, editable=False,
+    )
+    factory = models.ForeignKey(
+        'factories.Factory', on_delete=models.CASCADE, related_name='lots'
+    )
+    destination_warehouse = models.ForeignKey(
+        'warehouses.Warehouse', on_delete=models.CASCADE, related_name='incoming_lots'
+    )
+    status = models.CharField(
+        max_length=25, choices=LotStatus.choices, default=LotStatus.DRAFT
+    )
+    assigned_logistics_company = models.ForeignKey(
+        'logistics.LogisticsCompany', on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_lots'
+    )
+    expected_dispatch_date = models.DateField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.lot_number} ({self.get_status_display()})"
+
+
+class LotParcel(TimestampMixin, models.Model):
+    """
+    An individual parcel or item within a Lot.
+    """
+    lot = models.ForeignKey(Lot, on_delete=models.CASCADE, related_name='parcels')
+    parcel_id = models.CharField(max_length=50) # Factory's internal ID
+    
+    # Dimensions (cm) and Weight (kg)
+    length = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    width = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    height = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    weight = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    quantity = models.PositiveIntegerField(default=1)
+    
+    dispatch_priority = models.CharField(
+        max_length=10, choices=ParcelPriority.choices, default=ParcelPriority.MEDIUM
+    )
+    
+    # Optional Fields
+    product_name = models.CharField(max_length=255, blank=True)
+    sku = models.CharField(max_length=100, blank=True)
+    batch_number = models.CharField(max_length=100, blank=True)
+    is_fragile = models.BooleanField(default=False)
+    temperature_requirement = models.CharField(max_length=100, blank=True) # e.g. "-20C to -10C"
+    insurance_value = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"Parcel {self.parcel_id} of {self.lot.lot_number}"
 
 
 class Shipment(TimestampMixin, models.Model):
@@ -29,6 +97,13 @@ class Shipment(TimestampMixin, models.Model):
         'warehouses.Warehouse',
         on_delete=models.CASCADE,
         related_name='incoming_shipments',
+    )
+    lot = models.ForeignKey(
+        Lot,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='shipments',
+        help_text="The negotiated lot from which this shipment was generated"
     )
 
     # Assigned fleet

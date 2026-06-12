@@ -160,3 +160,43 @@ class RecommendationStatus(models.TextChoices):
     PENDING = 'PENDING', 'Pending'
     APPROVED = 'APPROVED', 'Approved'
     REJECTED = 'REJECTED', 'Rejected'
+
+
+# ─── Phase 7 Enums ──────────────────────────────────────────────────────────
+
+
+class ParcelStatus(models.TextChoices):
+    """Lifecycle status of a parcel in warehouse storage."""
+    PENDING = 'PENDING', 'Pending'
+    STORED = 'STORED', 'Stored'
+    DISPATCHED = 'DISPATCHED', 'Dispatched'
+
+
+class ParcelPriority(models.TextChoices):
+    """Priority level for parcel dispatch."""
+    LOW = 'LOW', 'Low'
+    MEDIUM = 'MEDIUM', 'Medium'
+    HIGH = 'HIGH', 'High'
+    CRITICAL = 'CRITICAL', 'Critical'
+
+
+# ─── Phase 8: Lot & Logistics Enums ─────────────────────────────────────────
+
+
+class LotStatus(models.TextChoices):
+    """Lifecycle status of a Lot."""
+    DRAFT = 'DRAFT', 'Draft'
+    UNDER_REVIEW = 'UNDER_REVIEW', 'Under Review'
+    SHARED = 'SHARED', 'Shared with Logistics'
+    ACCEPTED = 'ACCEPTED', 'Accepted Quote'
+    SHIPMENT_GENERATED = 'SHIPMENT_GENERATED', 'Shipment Generated'
+    COMPLETED = 'COMPLETED', 'Completed'
+
+
+class QuoteStatus(models.TextChoices):
+    """Lifecycle status of a logistics quote."""
+    PENDING = 'PENDING', 'Pending'
+    ACCEPTED = 'ACCEPTED', 'Accepted'
+    REJECTED = 'REJECTED', 'Rejected'
+    REVISION_REQUESTED = 'REVISION_REQUESTED', 'Revision Requested'
+
