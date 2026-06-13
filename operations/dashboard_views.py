@@ -9,7 +9,7 @@ from drf_spectacular.utils import extend_schema
 
 from common.enums import UserRole, ShipmentStatus, DockStatus
 from shipments.models import Shipment
-from warehouses.models import DockBay
+from warehouses.models import DockBay, Warehouse
 
 
 class FactoryDashboardView(APIView):
@@ -95,6 +95,16 @@ class WarehouseDashboardView(APIView):
         reserved = dock_qs.filter(status=DockStatus.RESERVED).count()
         available = dock_qs.filter(status=DockStatus.AVAILABLE).count()
 
+        # Capacity stats
+        warehouse = Warehouse.objects.filter(organization=org).first() if org else Warehouse.objects.first()
+        capacity_data = {
+            'capacity': warehouse.capacity if warehouse else 0,
+            'occupied_slots': warehouse.occupied_slots if warehouse else 0,
+            'available_slots': warehouse.available_slots if warehouse else 0,
+            'reserved_capacity': warehouse.reserved_capacity if warehouse else 0,
+            'forwarding_capacity': warehouse.forwarding_capacity if warehouse else 0,
+        }
+
         return Response({
             'success': True,
             'data': {
@@ -103,6 +113,7 @@ class WarehouseDashboardView(APIView):
                 'occupied_docks': occupied,
                 'reserved_docks': reserved,
                 'available_docks': available,
+                **capacity_data
             }
         })
 

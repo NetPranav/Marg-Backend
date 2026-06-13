@@ -5,9 +5,11 @@ from .views import (
     RackViewSet, ShelfViewSet, ParcelViewSet,
     WarehouseLayoutView, SlotRecommendView,
     SlotAssignView, ManualOverrideView,
+    GlobalWarehouseRegistryViewSet,
 )
 
 router = DefaultRouter()
+router.register(r'global-registry', GlobalWarehouseRegistryViewSet, basename='warehouse-global')
 router.register(r'', WarehouseViewSet, basename='warehouse')
 
 dock_router = DefaultRouter()

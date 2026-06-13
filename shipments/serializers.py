@@ -5,9 +5,13 @@ from .models import Shipment
 class ShipmentSerializer(serializers.ModelSerializer):
     """Full detail serializer for Shipment."""
     factory_name = serializers.CharField(source='factory.name', read_only=True)
-    warehouse_name = serializers.CharField(
-        source='destination_warehouse.name', read_only=True
-    )
+    warehouse_name = serializers.SerializerMethodField()
+
+    def get_warehouse_name(self, obj):
+        wh = obj.destination_warehouse
+        if wh:
+            return f"{wh.name} ({wh.city})" if wh.city else wh.name
+        return None
     truck_reg = serializers.CharField(
         source='assigned_truck.registration_number', read_only=True, default=None
     )
@@ -40,9 +44,13 @@ class ShipmentSerializer(serializers.ModelSerializer):
 class ShipmentListSerializer(serializers.ModelSerializer):
     """Lightweight list serializer for Shipment tables."""
     factory_name = serializers.CharField(source='factory.name', read_only=True)
-    warehouse_name = serializers.CharField(
-        source='destination_warehouse.name', read_only=True
-    )
+    warehouse_name = serializers.SerializerMethodField()
+
+    def get_warehouse_name(self, obj):
+        wh = obj.destination_warehouse
+        if wh:
+            return f"{wh.name} ({wh.city})" if wh.city else wh.name
+        return None
 
     class Meta:
         model = Shipment
@@ -80,8 +88,14 @@ class LotParcelSerializer(serializers.ModelSerializer):
 class LotSerializer(serializers.ModelSerializer):
     parcels = LotParcelSerializer(many=True, read_only=True)
     factory_name = serializers.CharField(source='factory.name', read_only=True)
-    destination_name = serializers.CharField(source='destination_warehouse.name', read_only=True)
+    destination_name = serializers.SerializerMethodField()
     assigned_logistics_name = serializers.CharField(source='assigned_logistics_company.name', read_only=True, default=None)
+
+    def get_destination_name(self, obj):
+        wh = obj.destination_warehouse
+        if wh:
+            return f"{wh.name} ({wh.city})" if wh.city else wh.name
+        return None
     
     class Meta:
         model = Lot

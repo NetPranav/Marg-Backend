@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 
 from common.enums import UserRole, ParcelStatus
 from .models import Warehouse, DockBay, Rack, Shelf, Parcel
+from common.enums import UserRole, ParcelStatus, OrganizationType
 from .serializers import (
     WarehouseSerializer,
     WarehouseListSerializer,
@@ -67,6 +68,34 @@ class WarehouseViewSet(viewsets.ModelViewSet):
             serializer.save(organization=user.organization)
         else:
             serializer.save()
+
+
+@extend_schema_view(
+    list=extend_schema(tags=['Warehouses'], summary='Search global warehouse registry'),
+    retrieve=extend_schema(tags=['Warehouses'], summary='Get global warehouse detail'),
+)
+class GlobalWarehouseRegistryViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Ecosystem-wide Global Warehouse Discovery.
+    Factories and Logistics Providers use this to find destination warehouses.
+    """
+    serializer_class = WarehouseDetailSerializer
+    permission_classes = [IsAuthenticated]
+    filterset_fields = ['city', 'state', 'warehouse_type']
+    search_fields = ['name', 'city', 'state']
+
+    def get_queryset(self):
+        # All warehouses globally are discoverable
+        qs = Warehouse.objects.select_related('organization').prefetch_related('dock_bays')
+        
+        # Optional: Filter by capacity availability
+        min_capacity = self.request.query_params.get('min_capacity')
+        if min_capacity:
+            # For simplicity, filtering by raw capacity field for now.
+            # In a real system, we might annotate available volume.
+            qs = qs.filter(capacity__gte=min_capacity)
+            
+        return qs
 
 
 @extend_schema_view(

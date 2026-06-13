@@ -1,5 +1,6 @@
 from django.db import models
 from common.models import TimestampMixin, AddressMixin
+from common.enums import OrganizationType
 
 
 class Organization(TimestampMixin, AddressMixin, models.Model):
@@ -13,6 +14,11 @@ class Organization(TimestampMixin, AddressMixin, models.Model):
     gst_number = models.CharField(
         max_length=15, unique=True, blank=True, null=True,
         help_text='15-digit GST Identification Number',
+    )
+    org_type = models.CharField(
+        max_length=50,
+        choices=OrganizationType.choices,
+        default=OrganizationType.FACTORY,
     )
 
     class Meta:

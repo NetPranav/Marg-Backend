@@ -1,6 +1,6 @@
 from django.db import models
 from common.models import TimestampMixin, AddressMixin
-from common.enums import DockStatus, DockType, ParcelStatus, ParcelPriority
+from common.enums import DockStatus, DockType, ParcelStatus, ParcelPriority, WarehouseType
 
 
 class Warehouse(TimestampMixin, AddressMixin, models.Model):
@@ -24,6 +24,18 @@ class Warehouse(TimestampMixin, AddressMixin, models.Model):
         default=0,
         help_text='Total storage capacity in square meters.',
     )
+    warehouse_type = models.CharField(
+        max_length=50,
+        choices=WarehouseType.choices,
+        default=WarehouseType.DESTINATION_WAREHOUSE,
+    )
+    operating_hours = models.CharField(max_length=255, blank=True, default='24/7')
+    special_handling = models.JSONField(
+        default=list, blank=True,
+        help_text='List of capabilities like "Temperature Controlled", "Hazardous Goods"'
+    )
+    max_concurrent_trucks = models.PositiveIntegerField(default=5)
+
     # Layout Dimensions
     layout_width = models.FloatField(default=50.0)
     layout_depth = models.FloatField(default=30.0)
@@ -54,6 +66,34 @@ class Warehouse(TimestampMixin, AddressMixin, models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.organization.name})"
+
+    @property
+    def occupied_slots(self):
+        """Total occupied volume or slots in the warehouse."""
+        return sum(shelf.occupied_volume for rack in self.racks.all() for shelf in rack.shelves.all())
+
+    @property
+    def available_slots(self):
+        """Total available volume or slots in the warehouse."""
+        return sum(shelf.available_volume for rack in self.racks.all() for shelf in rack.shelves.all())
+
+    @property
+    def reserved_capacity(self):
+        """Total capacity reserved for incoming shipments."""
+        from django.db.models import Sum
+        reserved_volume = self.parcels.filter(status=ParcelStatus.PENDING).aggregate(
+            total=Sum(models.F('height') * models.F('width') * models.F('depth'))
+        )['total']
+        return float(reserved_volume or 0)
+
+    @property
+    def forwarding_capacity(self):
+        """Total capacity planned for forwarding (dispatching)."""
+        from django.db.models import Sum
+        forwarding_volume = self.parcels.filter(status=ParcelStatus.DISPATCHED).aggregate(
+            total=Sum(models.F('height') * models.F('width') * models.F('depth'))
+        )['total']
+        return float(forwarding_volume or 0)
 
 
 class DockBay(TimestampMixin, models.Model):

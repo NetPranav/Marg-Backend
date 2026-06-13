@@ -9,6 +9,21 @@ class UserRole(models.TextChoices):
     DRIVER = 'DRIVER', 'Driver'
 
 
+class OrganizationType(models.TextChoices):
+    """Types of organizations operating on the LogiMind platform."""
+    FACTORY = 'FACTORY', 'Factory'
+    WAREHOUSE = 'WAREHOUSE', 'Warehouse'
+    LOGISTICS_PROVIDER = 'LOGISTICS_PROVIDER', 'Logistics Provider'
+
+
+class WarehouseType(models.TextChoices):
+    """Categorization of warehouses."""
+    DESTINATION_WAREHOUSE = 'DESTINATION_WAREHOUSE', 'Destination Warehouse'
+    TRANSIT_WAREHOUSE = 'TRANSIT_WAREHOUSE', 'Transit Warehouse'
+    DISTRIBUTION_CENTER = 'DISTRIBUTION_CENTER', 'Distribution Center'
+
+
+
 class DockStatus(models.TextChoices):
     """Operational status of a warehouse dock bay."""
     AVAILABLE = 'AVAILABLE', 'Available'
