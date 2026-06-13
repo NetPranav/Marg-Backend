@@ -9,12 +9,16 @@ from drf_spectacular.views import (
 )
 
 from accounts.urls import auth_urlpatterns, user_urlpatterns
-from warehouses.urls import warehouse_urlpatterns, dock_urlpatterns
+from warehouses.urls import (
+    warehouse_urlpatterns, dock_urlpatterns, rack_urlpatterns,
+    shelf_urlpatterns, parcel_urlpatterns
+)
 from fleet.urls import driver_urlpatterns, truck_urlpatterns
 from operations.urls import dashboard_urlpatterns
 from optimization.transit_views import (
     TransitLiveView, TransitShipmentsView, TransitTrucksView,
 )
+from warehouses.views import WarehouseLayoutView, SlottingRecommendView
 
 # Core API v1 routing
 api_v1_patterns = [
@@ -27,6 +31,9 @@ api_v1_patterns = [
     path('factories/', include('factories.urls')),
     path('warehouses/', include(warehouse_urlpatterns)),
     path('docks/', include(dock_urlpatterns)),
+    path('racks/', include(rack_urlpatterns)),
+    path('shelves/', include(shelf_urlpatterns)),
+    path('parcels/', include(parcel_urlpatterns)),
     path('trucks/', include(truck_urlpatterns)),
     path('drivers/', include(driver_urlpatterns)),
     path('shipments/', include('shipments.urls')),
@@ -40,6 +47,11 @@ api_v1_patterns = [
     path('telemetry/', include('telemetry.urls')),
     path('geofences/', include('geofencing.urls')),
     path('', include('optimization.urls')),  # dock-recommendations/ and return-loads/
+
+    # Slotting Endpoints
+    path('warehouse-layout/', WarehouseLayoutView.as_view(), name='warehouse-layout'),
+    path('warehouse-layout/init/', WarehouseLayoutView.as_view(), name='warehouse-layout-init'),
+    path('slotting/recommend/', SlottingRecommendView.as_view(), name='slotting-recommend'),
 
     # Transit Dashboard
     path('transit/live/', TransitLiveView.as_view(), name='transit-live'),
