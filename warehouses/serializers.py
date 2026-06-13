@@ -57,7 +57,6 @@ class WarehouseDetailSerializer(WarehouseSerializer):
     class Meta(WarehouseSerializer.Meta):
         fields = WarehouseSerializer.Meta.fields + ('dock_bays',)
 
-
 # ─── Phase 7: Slotting Serializers ───────────────────────────────────────────
 
 
@@ -132,7 +131,7 @@ class ParcelSerializer(serializers.ModelSerializer):
             'height', 'width', 'depth', 'weight', 'volume',
             'destination', 'expected_dispatch_date',
             'priority', 'special_handling',
-            'position_label', 'status',
+            'position_label', 'status', 'color',
             'created_at', 'updated_at',
         )
         read_only_fields = (

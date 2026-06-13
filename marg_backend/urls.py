@@ -19,6 +19,7 @@ from operations.urls import dashboard_urlpatterns
 from optimization.transit_views import (
     TransitLiveView, TransitShipmentsView, TransitTrucksView,
 )
+from warehouses.views import WarehouseLayoutView, SlottingRecommendView
 
 # Core API v1 routing
 api_v1_patterns = [
@@ -31,6 +32,9 @@ api_v1_patterns = [
     path('factories/', include('factories.urls')),
     path('warehouses/', include(warehouse_urlpatterns)),
     path('docks/', include(dock_urlpatterns)),
+    path('racks/', include(rack_urlpatterns)),
+    path('shelves/', include(shelf_urlpatterns)),
+    path('parcels/', include(parcel_urlpatterns)),
     path('trucks/', include(truck_urlpatterns)),
     path('drivers/', include(driver_urlpatterns)),
     path('shipments/', include('shipments.urls')),
@@ -50,6 +54,11 @@ api_v1_patterns = [
     path('shelves/', include(shelf_urlpatterns)),
     path('parcels/', include(parcel_urlpatterns)),
     path('', include(slotting_urlpatterns)),
+
+    # Slotting Endpoints (Burhan)
+    path('warehouse-layout/', WarehouseLayoutView.as_view(), name='warehouse-layout'),
+    path('warehouse-layout/init/', WarehouseLayoutView.as_view(), name='warehouse-layout-init'),
+    path('slotting/recommend/', SlottingRecommendView.as_view(), name='slotting-recommend'),
 
     # Phase 8 — Logistics Marketplace & Lot Management
     path('logistics/', include('logistics.urls')),

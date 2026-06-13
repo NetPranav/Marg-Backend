@@ -28,7 +28,6 @@ dock_urlpatterns = dock_router.urls
 rack_urlpatterns = rack_router.urls
 shelf_urlpatterns = shelf_router.urls
 parcel_urlpatterns = parcel_router.urls
-
 # Phase 7 API views
 slotting_urlpatterns = [
     path('warehouse-layout/', WarehouseLayoutView.as_view(), name='warehouse-layout'),

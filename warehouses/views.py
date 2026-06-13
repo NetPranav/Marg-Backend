@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework.permissions import IsAuthenticated, AllowAny
 
 from common.enums import UserRole, ParcelStatus
 from .models import Warehouse, DockBay, Rack, Shelf, Parcel
@@ -184,6 +185,7 @@ class ParcelViewSet(viewsets.ModelViewSet):
 
 @extend_schema(tags=['Slotting'], summary='Get full warehouse layout')
 class WarehouseLayoutView(APIView):
+    permission_classes = [AllowAny]
     """
     GET: Full warehouse layout with racks, shelves, gates, and utilization.
     PATCH: Update warehouse dimensions.
@@ -230,6 +232,64 @@ class WarehouseLayoutView(APIView):
         wh.save()
         serializer = WarehouseLayoutSerializer(wh)
         return Response(serializer.data)
+
+    def post(self, request):
+        # This is for the setup wizard /init/
+        # It wipes the layout and builds a new one based on rows, columns, etc.
+        warehouse = Warehouse.objects.first()
+        if not warehouse:
+            # Fallback if no warehouse exists, get the first org
+            from organizations.models import Organization
+            org = Organization.objects.first()
+            if not org:
+                org = Organization.objects.create(name="Default Org")
+            warehouse = Warehouse.objects.create(name="Main Hub", organization=org)
+            
+        data = request.data
+        w = data.get('width', 50)
+        d = data.get('depth', 30)
+        h = data.get('height', 6)
+        rows = data.get('rows', 4)
+        cols = data.get('columns', 6)
+        shelves_per_rack = data.get('shelves_per_rack', 4)
+
+        warehouse.width = w
+        warehouse.depth = d
+        warehouse.height = h
+        warehouse.save()
+
+        # Wipe existing racks/docks for a fresh setup
+        warehouse.racks.all().delete()
+        warehouse.dock_bays.all().delete()
+
+        # Add generic docks
+        DockBay.objects.create(warehouse=warehouse, dock_number="D-01", dock_type="LOADING", x_position=-15, z_position=-d/2 + 1)
+        DockBay.objects.create(warehouse=warehouse, dock_number="D-02", dock_type="UNLOADING", x_position=0, z_position=-d/2 + 1)
+        DockBay.objects.create(warehouse=warehouse, dock_number="D-03", dock_type="LOADING", x_position=15, z_position=-d/2 + 1)
+
+        rack_id_counter = 1
+        for row in range(rows):
+            for col in range(cols):
+                x = -w/2 + 5 + col * 8
+                z = -d/2 + 8 + row * 6
+                
+                rack = Rack.objects.create(
+                    warehouse=warehouse,
+                    rack_id=f"R-{rack_id_counter:02d}",
+                    x_position=x,
+                    z_position=z,
+                    shelf_width=2.5,
+                    shelf_depth=1.2,
+                    shelf_height=1.5,
+                    num_shelves=shelves_per_rack
+                )
+                
+                for level in range(1, shelves_per_rack + 1):
+                    Shelf.objects.create(rack=rack, level=level)
+                
+                rack_id_counter += 1
+
+        return Response({"status": "initialized"})
 
 
 @extend_schema(

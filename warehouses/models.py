@@ -24,6 +24,10 @@ class Warehouse(TimestampMixin, AddressMixin, models.Model):
         default=0,
         help_text='Total storage capacity in square meters.',
     )
+    # Layout Dimensions
+    layout_width = models.FloatField(default=50.0)
+    layout_depth = models.FloatField(default=30.0)
+    layout_height = models.FloatField(default=6.0)
 
     # ─── Phase 7: Warehouse dimensions for 3D layout ────────────────────────
     width = models.DecimalField(
@@ -74,6 +78,8 @@ class DockBay(TimestampMixin, models.Model):
         choices=DockType.choices,
         default=DockType.BOTH,
     )
+    x_position = models.FloatField(null=True, blank=True)
+    z_position = models.FloatField(null=True, blank=True)
 
     # ─── Phase 7: World-space position for 3D rendering ─────────────────────
     x_position = models.DecimalField(
@@ -94,9 +100,7 @@ class DockBay(TimestampMixin, models.Model):
     def __str__(self):
         return f"Dock {self.dock_number} @ {self.warehouse.name}"
 
-
 # ─── Phase 7: Slotting Models ───────────────────────────────────────────────
-
 
 class Rack(TimestampMixin, models.Model):
     """
@@ -109,7 +113,7 @@ class Rack(TimestampMixin, models.Model):
         related_name='racks',
     )
     rack_id = models.CharField(
-        max_length=20,
+        max_length=50,
         help_text='Display ID, e.g. R-01',
     )
     row_index = models.PositiveIntegerField(default=0)
@@ -145,7 +149,6 @@ class Rack(TimestampMixin, models.Model):
 
     def __str__(self):
         return f"Rack {self.rack_id} @ {self.warehouse.name}"
-
 
 class Shelf(TimestampMixin, models.Model):
     """
@@ -221,13 +224,14 @@ class Parcel(TimestampMixin, models.Model):
     The slotting engine assigns parcels to optimal shelf positions.
     """
     parcel_id = models.CharField(
-        max_length=30, unique=True,
+        max_length=50, unique=True,
         help_text='Unique parcel identifier, e.g. PKG-A4F2B1.',
     )
     warehouse = models.ForeignKey(
         Warehouse,
         on_delete=models.CASCADE,
         related_name='parcels',
+        null=True, blank=True
     )
     shelf = models.ForeignKey(
         Shelf,
@@ -241,11 +245,14 @@ class Parcel(TimestampMixin, models.Model):
     height = models.DecimalField(max_digits=6, decimal_places=2, help_text='Height in meters.')
     width = models.DecimalField(max_digits=6, decimal_places=2, help_text='Width in meters.')
     depth = models.DecimalField(max_digits=6, decimal_places=2, help_text='Depth in meters.')
-    weight = models.DecimalField(max_digits=8, decimal_places=2, help_text='Weight in kg.')
+    weight = models.DecimalField(max_digits=8, decimal_places=2, help_text='Weight in kg.', default=0)
+
+    # Added from burhan-backend
+    color = models.CharField(max_length=7, default="#C28E5F")
 
     # Logistics
-    destination = models.CharField(max_length=255)
-    expected_dispatch_date = models.DateField()
+    destination = models.CharField(max_length=255, default="Unknown")
+    expected_dispatch_date = models.DateField(null=True, blank=True)
     priority = models.CharField(
         max_length=20,
         choices=ParcelPriority.choices,
