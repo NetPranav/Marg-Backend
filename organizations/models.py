@@ -5,7 +5,7 @@ from common.enums import OrganizationType
 
 class Organization(TimestampMixin, AddressMixin, models.Model):
     """
-    A company/organization on the LogiMind platform.
+    A company/organization on the Marg platform.
     Acts as the top-level tenant — all data is scoped to an organization.
     """
     name = models.CharField(max_length=255)

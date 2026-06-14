@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     'logistics.apps.LogisticsConfig',
     'notifications.apps.NotificationsConfig',
     'audit.apps.AuditConfig',
+    'chat',
+    'marketplace',
     
     # Local Apps — Phase 3
     'telemetry.apps.TelemetryConfig',
@@ -176,7 +178,7 @@ SIMPLE_JWT = {
 
 # API Documentation Configuration (drf-spectacular)
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'LogiMind AI API',
+    'TITLE': 'Marg API',
     'DESCRIPTION': (
         'Intelligent Logistics Orchestration Platform API.\n\n'
         'Supports three interfaces: Factory Portal, Driver App, and Warehouse Portal.\n\n'

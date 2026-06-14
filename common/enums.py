@@ -2,7 +2,7 @@ from django.db import models
 
 
 class UserRole(models.TextChoices):
-    """Roles available across the LogiMind platform."""
+    """Roles available across the Marg platform."""
     SUPER_ADMIN = 'SUPER_ADMIN', 'Super Admin'
     FACTORY_MANAGER = 'FACTORY_MANAGER', 'Factory Manager'
     WAREHOUSE_MANAGER = 'WAREHOUSE_MANAGER', 'Warehouse Manager'
@@ -10,6 +10,12 @@ class UserRole(models.TextChoices):
     # New roles — Enterprise Platform
     ADMIN = 'ADMIN', 'Admin'          # Logistics Company Owner
     EMPLOYEE = 'EMPLOYEE', 'Employee'  # Field Operations
+    # New roles - Factory
+    DISPATCH_MANAGER = 'DISPATCH_MANAGER', 'Dispatch Manager'
+    OPERATIONS_MANAGER = 'OPERATIONS_MANAGER', 'Operations Manager'
+    INVENTORY_MANAGER = 'INVENTORY_MANAGER', 'Inventory Manager'
+    FINANCE_MANAGER = 'FINANCE_MANAGER', 'Finance Manager'
+    READ_ONLY = 'READ_ONLY', 'Read Only User'
 
 
 class KycStatus(models.TextChoices):
@@ -21,7 +27,7 @@ class KycStatus(models.TextChoices):
 
 
 class OrganizationType(models.TextChoices):
-    """Types of organizations operating on the LogiMind platform."""
+    """Types of organizations operating on the Marg platform."""
     FACTORY = 'FACTORY', 'Factory'
     WAREHOUSE = 'WAREHOUSE', 'Warehouse'
     LOGISTICS_PROVIDER = 'LOGISTICS_PROVIDER', 'Logistics Provider'
@@ -127,6 +133,10 @@ class ShipmentEventType(models.TextChoices):
     ASSIGNMENT_CREATED = 'ASSIGNMENT_CREATED', 'Assignment Created'
     ASSIGNMENT_ACCEPTED = 'ASSIGNMENT_ACCEPTED', 'Assignment Accepted'
     CHAT_ESCALATION = 'CHAT_ESCALATION', 'Chat Escalation'
+    GATE_CHECK_IN = 'GATE_CHECK_IN', 'Gate Check-In'
+    RECEIVING_STARTED = 'RECEIVING_STARTED', 'Receiving Started'
+    RECEIVING_COMPLETED = 'RECEIVING_COMPLETED', 'Receiving Completed'
+    EXCEPTION_RAISED = 'EXCEPTION_RAISED', 'Exception Raised'
 
 
 class ReservationStatus(models.TextChoices):

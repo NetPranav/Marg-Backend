@@ -1,5 +1,5 @@
 """
-Celery application configuration for LogiMind AI.
+Celery application configuration for Marg.
 
 This module configures the Celery app used for:
 - Telemetry processing

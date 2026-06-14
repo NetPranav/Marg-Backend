@@ -6,6 +6,7 @@ from .views import (
     UserViewSet, WarehouseRegistrationView,
     SendOTPView, VerifyOTPView, RegisterView,
     LogisticsRegistrationView, ProvisionUserView, ChangePasswordView,
+    FactoryRegistrationView,
 )
 
 router = DefaultRouter()
@@ -21,6 +22,7 @@ auth_urlpatterns = [
     path('logout/', LogoutView.as_view(), name='auth-logout'),
     path('me/', MeView.as_view(), name='auth-me'),
     path('register-warehouse/', WarehouseRegistrationView.as_view(), name='auth-register-warehouse'),
+    path('register-factory/', FactoryRegistrationView.as_view(), name='auth-register-factory'),
     path('register/logistics/', LogisticsRegistrationView.as_view(), name='auth-register-logistics'),
     path('provision/', ProvisionUserView.as_view(), name='auth-provision'),
     path('change-password/', ChangePasswordView.as_view(), name='auth-change-password'),

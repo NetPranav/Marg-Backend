@@ -30,7 +30,7 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     """
-    Custom User model for the LogiMind platform.
+    Custom User model for the Marg platform.
     Uses email as the primary authentication field.
     """
     # Remove username field — we authenticate via email

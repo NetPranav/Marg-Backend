@@ -43,6 +43,7 @@ api_v1_patterns = [
     path('notifications/', include('notifications.urls')),
     path('audit-logs/', include('audit.urls')),
     path('dashboard/', include(dashboard_urlpatterns)),
+    path('coordination/', include('operations.urls')),
 
     # Phase 3 endpoints — Intelligence Layer
     path('telemetry/', include('telemetry.urls')),
@@ -70,7 +71,7 @@ api_v1_patterns = [
 
     # Enterprise Platform (Merged)
     # path('marketplace/', include('marketplace.urls')),
-    # path('freight/', include('chat.urls')), # Chat mapped to freight/ to avoid collisions
+    path('chat/', include('chat.urls')), # Chat mapped to chat/
     # path('analytics/', include('analytics.urls')),
 
     # System endpoints

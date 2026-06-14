@@ -214,7 +214,7 @@ class ParcelViewSet(viewsets.ModelViewSet):
 
 @extend_schema(tags=['Slotting'], summary='Get full warehouse layout')
 class WarehouseLayoutView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     """
     GET: Full warehouse layout with racks, shelves, gates, and utilization.
     PATCH: Update warehouse dimensions.
@@ -235,10 +235,41 @@ class WarehouseLayoutView(APIView):
             wh = Warehouse.objects.filter(id=warehouse_id).first()
 
         if not wh:
-            return Response(
-                {'detail': 'No warehouse found.'},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            # Auto-initialize a default warehouse for seamless demo/testing
+            from organizations.models import Organization
+            user = request.user
+            org = getattr(user, 'organization', None)
+            if not org:
+                org = Organization.objects.first()
+                if not org:
+                    org = Organization.objects.create(name="Default Org")
+            wh = Warehouse.objects.create(name="Main Hub", organization=org)
+
+            # Setup generic layout automatically
+            w, d, h = 50, 30, 6
+            wh.width = w
+            wh.depth = d
+            wh.height = h
+            wh.save()
+
+            DockBay.objects.create(warehouse=wh, dock_number="D-01", dock_type="LOADING", x_position=-15, z_position=-d/2 + 1)
+            DockBay.objects.create(warehouse=wh, dock_number="D-02", dock_type="UNLOADING", x_position=0, z_position=-d/2 + 1)
+            DockBay.objects.create(warehouse=wh, dock_number="D-03", dock_type="LOADING", x_position=15, z_position=-d/2 + 1)
+
+            rack_id_counter = 1
+            for row in range(4):
+                for col in range(6):
+                    x = -w/2 + 5 + col * 8
+                    z = -d/2 + 8 + row * 6
+                    rack = Rack.objects.create(
+                        warehouse=wh, rack_id=f"R-{rack_id_counter:02d}",
+                        x_position=x, z_position=z,
+                        shelf_width=2.5, shelf_depth=1.2, shelf_height=1.5,
+                        num_shelves=4
+                    )
+                    for level in range(1, 5):
+                        Shelf.objects.create(rack=rack, level=level)
+                    rack_id_counter += 1
 
         serializer = WarehouseLayoutSerializer(wh)
         return Response(serializer.data)

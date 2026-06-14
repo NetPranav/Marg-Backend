@@ -377,6 +377,104 @@ class WarehouseRegistrationView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(tags=['Authentication'])
+class FactoryRegistrationView(APIView):
+    """
+    Handles the simplified factory owner registration in a single atomic transaction.
+    Creates Organization, Factory Owner (SUPER_ADMIN), and default Factory profile.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    @transaction.atomic
+    def post(self, request):
+        data = request.data
+
+        # 1. User & Company Info
+        full_name = data.get('full_name', '')
+        first_name = full_name.split(' ')[0] if full_name else 'Factory'
+        last_name = ' '.join(full_name.split(' ')[1:]) if ' ' in full_name else 'Owner'
+        
+        email = data.get('email', '')
+        phone = data.get('phone_number', '')
+        password = data.get('password')
+        
+        company_name = data.get('company_name', 'New Factory')
+        industry_type = data.get('industry_type', 'OTHER')
+
+        if not email or not password:
+            return Response({"success": False, "message": "Email and password are required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if User.objects.filter(email=email).exists():
+            return Response({"success": False, "message": "User with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 2. Organization Info
+        org = Organization.objects.create(
+            name=company_name,
+            email=email,
+            phone_number=phone,
+            org_type=OrganizationType.FACTORY,
+            metadata={
+                "industry_type": industry_type,
+                "factory_size": data.get('factory_size', 'Medium'),
+                "daily_volume": data.get('daily_volume', '50-200'),
+            }
+        )
+
+        # 3. User Creation (Owner)
+        user = User.objects.create_user(
+            email=email,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
+            phone_number=phone,
+            role=UserRole.SUPER_ADMIN,
+            organization=org
+        )
+
+        # 4. Default Factory Profile
+        from factories.models import Factory
+        country = data.get('country', '')
+        state = data.get('state', '')
+        city = data.get('city', '')
+        postal_code = data.get('pincode', '')
+        full_address = data.get('address', '')
+
+        Factory.objects.create(
+            organization=org,
+            name=f"{company_name} Main Facility",
+            country=country,
+            state=state,
+            city=city,
+            address=full_address,
+            postal_code=postal_code,
+            created_by=user,
+        )
+
+        # Generate Tokens
+        refresh = RefreshToken.for_user(user)
+
+        # Build user data for response
+        user_data = {
+            'id': user.id,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': user.role,
+            'organization': user.organization_id,
+            'organization_name': org.name,
+        }
+
+        return Response({
+            "success": True,
+            "message": "Factory registered successfully.",
+            "data": {
+                "user": user_data,
+                "access": str(refresh.access_token),
+                "refresh": str(refresh)
+            }
+        }, status=status.HTTP_201_CREATED)
+
+
 # ─── User Management Views ──────────────────────────────────────────────────
 
 @extend_schema_view(
@@ -440,7 +538,11 @@ class UserViewSet(viewsets.ModelViewSet):
                     organization=user.organization,
                     license_number=data.get('license_number', 'PENDING'),
                 )
-            elif user.role == UserRole.EMPLOYEE:
+            elif user.role in [
+                UserRole.EMPLOYEE, UserRole.DISPATCH_MANAGER, 
+                UserRole.OPERATIONS_MANAGER, UserRole.INVENTORY_MANAGER, 
+                UserRole.FINANCE_MANAGER, UserRole.READ_ONLY
+            ]:
                 from operations.models import EmployeeProfile
                 EmployeeProfile.objects.create(
                     user=user,
@@ -612,7 +714,11 @@ class ProvisionUserView(APIView):
                 organization=org,
                 license_number=license_number,
             )
-        elif user.role == UserRole.EMPLOYEE:
+        elif user.role in [
+            UserRole.EMPLOYEE, UserRole.DISPATCH_MANAGER, 
+            UserRole.OPERATIONS_MANAGER, UserRole.INVENTORY_MANAGER, 
+            UserRole.FINANCE_MANAGER, UserRole.READ_ONLY
+        ]:
             from operations.models import EmployeeProfile
             EmployeeProfile.objects.create(
                 user=user,

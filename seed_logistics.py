@@ -2,7 +2,7 @@ import os
 import sys
 import django
 
-sys.path.append('/Users/pranav/Project Folder/Aegis Logistics/marg-backend')
+sys.path.append('/Users/pranav/Project Folder/Marg/marg-backend')
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'marg_backend.settings')
 django.setup()
 

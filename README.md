@@ -1,4 +1,4 @@
 # Marg-Backend
 
-Core intelligence backend and API server for LogiMind AI.
+Core intelligence backend and API server for Marg.
 # Marg-Backend

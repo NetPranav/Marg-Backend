@@ -7,7 +7,7 @@ User = get_user_model()
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    """Custom admin for the LogiMind User model (email-based auth)."""
+    """Custom admin for the Marg User model (email-based auth)."""
     list_display = ('email', 'first_name', 'last_name', 'role', 'organization', 'is_active')
     list_filter = ('role', 'is_active', 'organization')
     search_fields = ('email', 'first_name', 'last_name')
