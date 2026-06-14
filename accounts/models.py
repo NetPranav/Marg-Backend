@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
-from common.enums import UserRole
+from common.enums import UserRole, KycStatus
 
 
 class UserManager(BaseUserManager):
@@ -54,6 +54,28 @@ class User(AbstractUser):
         help_text='Organization this user belongs to. Null for Super Admins.',
     )
 
+    # Enterprise Platform — KYC & Profile
+    kyc_status = models.CharField(
+        max_length=20,
+        choices=KycStatus.choices,
+        default=KycStatus.PENDING,
+        help_text='KYC verification status',
+    )
+    avatar = models.ImageField(
+        upload_to='avatars/',
+        blank=True,
+        null=True,
+        help_text='User profile photo',
+    )
+    is_phone_verified = models.BooleanField(
+        default=False,
+        help_text='Whether phone number has been verified via OTP',
+    )
+    requires_password_change = models.BooleanField(
+        default=False,
+        help_text='Forces the user to change their password on first login (for provisioned accounts)',
+    )
+
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['first_name']
 
@@ -70,3 +92,13 @@ class User(AbstractUser):
     @property
     def full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def is_admin_role(self):
+        """Check if user has admin-level access (SUPER_ADMIN or ADMIN)."""
+        return self.role in (UserRole.SUPER_ADMIN, UserRole.ADMIN)
+
+    @property
+    def is_field_role(self):
+        """Check if user has field-level role (EMPLOYEE or DRIVER)."""
+        return self.role in (UserRole.EMPLOYEE, UserRole.DRIVER)

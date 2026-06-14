@@ -3,7 +3,31 @@ from django.conf import settings
 from common.models import TimestampMixin
 from common.enums import ShipmentEventType, ReservationStatus
 
+class EmployeeProfile(TimestampMixin, models.Model):
+    """
+    Profile for an operations employee linked 1:1 to a User with role=EMPLOYEE.
+    """
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='employee_profile',
+    )
+    organization = models.ForeignKey(
+        'organizations.Organization',
+        on_delete=models.CASCADE,
+        related_name='employees',
+    )
+    department = models.CharField(max_length=100, blank=True, default='OPERATIONS')
+    operational_role = models.CharField(max_length=100, blank=True, default='STAFF')
+    shift_type = models.CharField(max_length=50, blank=True, default='DAY')
 
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Employee Profile'
+        verbose_name_plural = 'Employee Profiles'
+
+    def __str__(self):
+        return f"{self.user.full_name} ({self.department})"
 class ShipmentEvent(models.Model):
     """
     Immutable timeline record for a shipment's lifecycle.

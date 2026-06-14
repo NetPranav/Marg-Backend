@@ -9,59 +9,55 @@ from common.enums import ShipmentStatus
 
 # Map of current_status → set of valid next statuses
 TRANSITION_MAP = {
-    ShipmentStatus.CREATED: {
-        ShipmentStatus.READY_FOR_ASSIGNMENT,
+    ShipmentStatus.DRAFT: {
+        ShipmentStatus.WAREHOUSE_APPROVED,
         ShipmentStatus.CANCELLED,
     },
-    ShipmentStatus.READY_FOR_ASSIGNMENT: {
-        ShipmentStatus.TRUCK_ASSIGNED,
+    ShipmentStatus.WAREHOUSE_APPROVED: {
+        ShipmentStatus.LOGISTICS_SELECTED,
         ShipmentStatus.CANCELLED,
     },
-    ShipmentStatus.TRUCK_ASSIGNED: {
+    ShipmentStatus.LOGISTICS_SELECTED: {
         ShipmentStatus.DRIVER_ASSIGNED,
-        ShipmentStatus.READY_FOR_ASSIGNMENT,  # Unassign truck
         ShipmentStatus.CANCELLED,
     },
     ShipmentStatus.DRIVER_ASSIGNED: {
-        ShipmentStatus.DOCK_RESERVED,
-        ShipmentStatus.TRUCK_ASSIGNED,  # Unassign driver
+        ShipmentStatus.READY_FOR_PICKUP,
+        ShipmentStatus.CANCELLED,
+        ShipmentStatus.LOGISTICS_SELECTED, # Unassign driver
+    },
+    ShipmentStatus.READY_FOR_PICKUP: {
+        ShipmentStatus.LOADING_IN_PROGRESS,
         ShipmentStatus.CANCELLED,
     },
-    ShipmentStatus.DOCK_RESERVED: {
-        ShipmentStatus.READY_FOR_DISPATCH,
-        ShipmentStatus.DRIVER_ASSIGNED,  # Release dock
+    ShipmentStatus.LOADING_IN_PROGRESS: {
+        ShipmentStatus.READY_FOR_TRANSIT,
         ShipmentStatus.CANCELLED,
     },
-    ShipmentStatus.READY_FOR_DISPATCH: {
-        ShipmentStatus.DISPATCHED,
-        ShipmentStatus.CANCELLED,
-    },
-    ShipmentStatus.DISPATCHED: {
+    ShipmentStatus.READY_FOR_TRANSIT: {
         ShipmentStatus.IN_TRANSIT,
-        ShipmentStatus.FAILED,
+        ShipmentStatus.CANCELLED,
     },
     ShipmentStatus.IN_TRANSIT: {
-        ShipmentStatus.ARRIVED_AT_WAREHOUSE,
+        ShipmentStatus.APPROACHING_DESTINATION,
         ShipmentStatus.FAILED,
     },
-    ShipmentStatus.ARRIVED_AT_WAREHOUSE: {
-        ShipmentStatus.WAITING_FOR_DOCK,
-        ShipmentStatus.DOCK_ASSIGNED,  # Direct dock assignment if available
+    ShipmentStatus.APPROACHING_DESTINATION: {
+        ShipmentStatus.ARRIVED_AT_GATE,
         ShipmentStatus.FAILED,
     },
-    ShipmentStatus.WAITING_FOR_DOCK: {
-        ShipmentStatus.DOCK_ASSIGNED,
+    ShipmentStatus.ARRIVED_AT_GATE: {
+        ShipmentStatus.RECEIVING_IN_PROGRESS,
         ShipmentStatus.FAILED,
     },
-    ShipmentStatus.DOCK_ASSIGNED: {
-        ShipmentStatus.UNLOADING,
+    ShipmentStatus.RECEIVING_IN_PROGRESS: {
+        ShipmentStatus.SLOTTING_IN_PROGRESS,
         ShipmentStatus.FAILED,
     },
-    ShipmentStatus.UNLOADING: {
+    ShipmentStatus.SLOTTING_IN_PROGRESS: {
         ShipmentStatus.COMPLETED,
         ShipmentStatus.FAILED,
     },
-    # Terminal states — no transitions out
     ShipmentStatus.COMPLETED: set(),
     ShipmentStatus.CANCELLED: set(),
     ShipmentStatus.FAILED: set(),

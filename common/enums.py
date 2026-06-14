@@ -7,6 +7,17 @@ class UserRole(models.TextChoices):
     FACTORY_MANAGER = 'FACTORY_MANAGER', 'Factory Manager'
     WAREHOUSE_MANAGER = 'WAREHOUSE_MANAGER', 'Warehouse Manager'
     DRIVER = 'DRIVER', 'Driver'
+    # New roles — Enterprise Platform
+    ADMIN = 'ADMIN', 'Admin'          # Logistics Company Owner
+    EMPLOYEE = 'EMPLOYEE', 'Employee'  # Field Operations
+
+
+class KycStatus(models.TextChoices):
+    """KYC verification status for users."""
+    PENDING = 'PENDING', 'Pending'
+    SUBMITTED = 'SUBMITTED', 'Submitted'
+    VERIFIED = 'VERIFIED', 'Verified'
+    REJECTED = 'REJECTED', 'Rejected'
 
 
 class OrganizationType(models.TextChoices):
@@ -14,6 +25,7 @@ class OrganizationType(models.TextChoices):
     FACTORY = 'FACTORY', 'Factory'
     WAREHOUSE = 'WAREHOUSE', 'Warehouse'
     LOGISTICS_PROVIDER = 'LOGISTICS_PROVIDER', 'Logistics Provider'
+
 
 
 class WarehouseType(models.TextChoices):
@@ -63,19 +75,19 @@ class ShipmentPriority(models.TextChoices):
 
 
 class ShipmentStatus(models.TextChoices):
-    """Full lifecycle status of a shipment (15 states)."""
-    CREATED = 'CREATED', 'Created'
-    READY_FOR_ASSIGNMENT = 'READY_FOR_ASSIGNMENT', 'Ready for Assignment'
-    TRUCK_ASSIGNED = 'TRUCK_ASSIGNED', 'Truck Assigned'
+    """Full lifecycle status of a shipment (Updated for Enterprise Handoffs)."""
+    DRAFT = 'DRAFT', 'Draft'
+    WAREHOUSE_APPROVED = 'WAREHOUSE_APPROVED', 'Warehouse Approved'
+    LOGISTICS_SELECTED = 'LOGISTICS_SELECTED', 'Logistics Selected'
     DRIVER_ASSIGNED = 'DRIVER_ASSIGNED', 'Driver Assigned'
-    DOCK_RESERVED = 'DOCK_RESERVED', 'Dock Reserved'
-    READY_FOR_DISPATCH = 'READY_FOR_DISPATCH', 'Ready for Dispatch'
-    DISPATCHED = 'DISPATCHED', 'Dispatched'
+    READY_FOR_PICKUP = 'READY_FOR_PICKUP', 'Ready for Pickup'
+    LOADING_IN_PROGRESS = 'LOADING_IN_PROGRESS', 'Loading In Progress'
+    READY_FOR_TRANSIT = 'READY_FOR_TRANSIT', 'Ready for Transit'
     IN_TRANSIT = 'IN_TRANSIT', 'In Transit'
-    ARRIVED_AT_WAREHOUSE = 'ARRIVED_AT_WAREHOUSE', 'Arrived at Warehouse'
-    WAITING_FOR_DOCK = 'WAITING_FOR_DOCK', 'Waiting for Dock'
-    DOCK_ASSIGNED = 'DOCK_ASSIGNED', 'Dock Assigned'
-    UNLOADING = 'UNLOADING', 'Unloading'
+    APPROACHING_DESTINATION = 'APPROACHING_DESTINATION', 'Approaching Destination'
+    ARRIVED_AT_GATE = 'ARRIVED_AT_GATE', 'Arrived at Gate'
+    RECEIVING_IN_PROGRESS = 'RECEIVING_IN_PROGRESS', 'Receiving In Progress'
+    SLOTTING_IN_PROGRESS = 'SLOTTING_IN_PROGRESS', 'Slotting In Progress'
     COMPLETED = 'COMPLETED', 'Completed'
     CANCELLED = 'CANCELLED', 'Cancelled'
     FAILED = 'FAILED', 'Failed'
@@ -107,6 +119,14 @@ class ShipmentEventType(models.TextChoices):
     RETURN_LOAD_MATCHED = 'RETURN_LOAD_MATCHED', 'Return Load Matched'
     RETURN_LOAD_ACCEPTED = 'RETURN_LOAD_ACCEPTED', 'Return Load Accepted'
     DELAY_DETECTED = 'DELAY_DETECTED', 'Delay Detected'
+    # Enterprise Platform additions
+    LOADING_VERIFIED = 'LOADING_VERIFIED', 'Loading Verified'
+    MILESTONE_CONFIRMED = 'MILESTONE_CONFIRMED', 'Milestone Confirmed'
+    POD_SUBMITTED = 'POD_SUBMITTED', 'PoD Submitted'
+    DELAY_REPORTED = 'DELAY_REPORTED', 'Delay Reported'
+    ASSIGNMENT_CREATED = 'ASSIGNMENT_CREATED', 'Assignment Created'
+    ASSIGNMENT_ACCEPTED = 'ASSIGNMENT_ACCEPTED', 'Assignment Accepted'
+    CHAT_ESCALATION = 'CHAT_ESCALATION', 'Chat Escalation'
 
 
 class ReservationStatus(models.TextChoices):
@@ -128,6 +148,12 @@ class NotificationType(models.TextChoices):
     TELEMETRY = 'TELEMETRY', 'Telemetry'
     GEOFENCE = 'GEOFENCE', 'Geofence'
     RETURN_LOAD = 'RETURN_LOAD', 'Return Load'
+    # Enterprise Platform additions
+    CHAT = 'CHAT', 'Chat'
+    MILESTONE = 'MILESTONE', 'Milestone'
+    VERIFICATION = 'VERIFICATION', 'Verification'
+    KYC = 'KYC', 'KYC'
+    POD = 'POD', 'Proof of Delivery'
 
 
 class AuditAction(models.TextChoices):
@@ -150,6 +176,13 @@ class AuditAction(models.TextChoices):
     GEOFENCE_TRIGGERED = 'GEOFENCE_TRIGGERED', 'Geofence Triggered'
     RETURN_LOAD_ACCEPTED = 'RETURN_LOAD_ACCEPTED', 'Return Load Accepted'
     DOCK_SWAP_APPROVED = 'DOCK_SWAP_APPROVED', 'Dock Swap Approved'
+    # Enterprise Platform additions
+    LOADING_VERIFIED = 'LOADING_VERIFIED', 'Loading Verified'
+    MILESTONE_CONFIRMED = 'MILESTONE_CONFIRMED', 'Milestone Confirmed'
+    POD_SUBMITTED = 'POD_SUBMITTED', 'PoD Submitted'
+    ASSIGNMENT_CREATED = 'ASSIGNMENT_CREATED', 'Assignment Created'
+    KYC_SUBMITTED = 'KYC_SUBMITTED', 'KYC Submitted'
+    KYC_VERIFIED = 'KYC_VERIFIED', 'KYC Verified'
 
 
 # ─── Phase 3 Enums ──────────────────────────────────────────────────────────
@@ -215,3 +248,67 @@ class QuoteStatus(models.TextChoices):
     REJECTED = 'REJECTED', 'Rejected'
     REVISION_REQUESTED = 'REVISION_REQUESTED', 'Revision Requested'
 
+
+# ─── Enterprise Platform Enums ──────────────────────────────────────────────
+
+
+class MilestoneType(models.TextChoices):
+    """Trip milestone checkpoints."""
+    ARRIVED_FACTORY = 'ARRIVED_FACTORY', 'Arrived at Factory'
+    LOADING_COMPLETE = 'LOADING_COMPLETE', 'Loading Completed'
+    LOADING_VERIFIED = 'LOADING_VERIFIED', 'Loading Verified'
+    IN_TRANSIT = 'IN_TRANSIT', 'In Transit'
+    ARRIVED_DESTINATION = 'ARRIVED_DESTINATION', 'Arrived at Destination'
+    POD_SUBMITTED = 'POD_SUBMITTED', 'PoD Submitted'
+
+
+class DelayType(models.TextChoices):
+    """Types of delays drivers can report."""
+    TRAFFIC = 'TRAFFIC', 'Traffic'
+    FLAT_TIRE = 'FLAT_TIRE', 'Flat Tire'
+    POLICE_CHECKPOINT = 'POLICE_CHECKPOINT', 'Police Checkpoint'
+    WEATHER = 'WEATHER', 'Weather'
+    MECHANICAL = 'MECHANICAL', 'Mechanical Issue'
+    OTHER = 'OTHER', 'Other'
+
+
+class AssignmentStatus(models.TextChoices):
+    """Status of a driver+truck assignment."""
+    PROPOSED = 'PROPOSED', 'Proposed'
+    ACCEPTED = 'ACCEPTED', 'Accepted'
+    DISPATCHED = 'DISPATCHED', 'Dispatched'
+    IN_PROGRESS = 'IN_PROGRESS', 'In Progress'
+    COMPLETED = 'COMPLETED', 'Completed'
+    CANCELLED = 'CANCELLED', 'Cancelled'
+
+
+class MarketplaceLoadStatus(models.TextChoices):
+    """Status of a marketplace load listing."""
+    AVAILABLE = 'AVAILABLE', 'Available'
+    LOCKED = 'LOCKED', 'Locked'
+    ACCEPTED = 'ACCEPTED', 'Accepted'
+    EXPIRED = 'EXPIRED', 'Expired'
+
+
+class MarketplaceLoadType(models.TextChoices):
+    """Type of marketplace load."""
+    TIE_UP = 'TIE_UP', 'Tie-Up Factory'
+    OPEN_MARKET = 'OPEN_MARKET', 'Open Market'
+
+
+class ChatMessageType(models.TextChoices):
+    """Type of chat message."""
+    TEXT = 'TEXT', 'Text'
+    IMAGE = 'IMAGE', 'Image'
+    DOCUMENT = 'DOCUMENT', 'Document'
+    SYSTEM = 'SYSTEM', 'System Message'
+
+
+class KycDocumentType(models.TextChoices):
+    """Types of KYC documents."""
+    GSTIN = 'GSTIN', 'GSTIN'
+    PAN = 'PAN', 'PAN Card'
+    DRIVING_LICENSE = 'DRIVING_LICENSE', 'Driving License'
+    PROFILE_PHOTO = 'PROFILE_PHOTO', 'Profile Photo'
+    VAHAN = 'VAHAN', 'Vahan Verification'
+    COMPANY_REGISTRATION = 'COMPANY_REGISTRATION', 'Company Registration'

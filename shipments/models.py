@@ -134,7 +134,7 @@ class Shipment(TimestampMixin, models.Model):
     status = models.CharField(
         max_length=25,
         choices=ShipmentStatus.choices,
-        default=ShipmentStatus.CREATED,
+        default=ShipmentStatus.DRAFT,
     )
 
     # Time tracking
@@ -149,6 +149,31 @@ class Shipment(TimestampMixin, models.Model):
         on_delete=models.SET_NULL,
         null=True, blank=True,
         related_name='created_shipments',
+    )
+
+    # Enterprise Platform — Extended shipment context
+    logistics_provider = models.ForeignKey(
+        'organizations.Organization',
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='handled_shipments',
+        help_text='The logistics company handling this shipment',
+    )
+    total_distance_km = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0,
+        help_text='Total route distance in km',
+    )
+    estimated_revenue = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text='Estimated revenue for the shipment',
+    )
+    pod_submitted = models.BooleanField(
+        default=False,
+        help_text='Whether proof of delivery has been submitted',
+    )
+    is_verified = models.BooleanField(
+        default=False,
+        help_text='Whether loading has been verified by employee',
     )
 
     class Meta:

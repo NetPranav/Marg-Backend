@@ -39,12 +39,39 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
             return ChatRoom.objects.all()
         if user.role == UserRole.FACTORY_MANAGER:
             return ChatRoom.objects.filter(factory__organization=user.organization)
+        if user.role == UserRole.ADMIN:
+            return ChatRoom.objects.filter(logistics_company__name=user.organization.name)
         return ChatRoom.objects.none()
+
+    def create(self, request, *args, **kwargs):
+        logistics_company = request.data.get('logistics_company')
+        lot = request.data.get('lot')
+        
+        # Check if chat room already exists
+        existing_room = ChatRoom.objects.filter(logistics_company=logistics_company, lot=lot).first()
+        if existing_room:
+            serializer = self.get_serializer(existing_room)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+            
+        # Proceed with normal creation
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         room = serializer.save()
         # Mocking an automated response from Logistics Company when a room is created
         self._generate_mock_logistics_response(room)
+
+    @action(detail=True, methods=['post'], url_path='mark-read')
+    def mark_read(self, request, pk=None):
+        room = self.get_object()
+        user = request.user
+        
+        if getattr(user, 'role', None) == UserRole.ADMIN:
+            room.messages.filter(is_from_logistics=False, read=False).update(read=True)
+        else:
+            room.messages.filter(is_from_logistics=True, read=False).update(read=True)
+            
+        return Response({"success": True})
 
     def _generate_mock_logistics_response(self, room):
         # 1. Welcome message
@@ -82,7 +109,10 @@ class ChatMessageViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return ChatMessage.objects.filter(room__factory__organization=self.request.user.organization)
+        user = self.request.user
+        if getattr(user, 'role', None) == UserRole.ADMIN:
+            return ChatMessage.objects.filter(room__logistics_company__name=user.organization.name)
+        return ChatMessage.objects.filter(room__factory__organization=user.organization)
 
     def perform_create(self, serializer):
         serializer.save(sender=self.request.user)
@@ -96,7 +126,10 @@ class LotQuoteViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return LotQuote.objects.filter(room__factory__organization=self.request.user.organization)
+        user = self.request.user
+        if user.role == UserRole.ADMIN:
+            return LotQuote.objects.filter(room__logistics_company__name=user.organization.name)
+        return LotQuote.objects.filter(room__factory__organization=user.organization)
 
     @action(detail=True, methods=['post'], url_path='accept')
     def accept_quote(self, request, pk=None):
@@ -129,14 +162,18 @@ class LotQuoteViewSet(viewsets.ModelViewSet):
         )
 
         # 3. Generate the Shipment
+        from organizations.models import Organization
+        logistics_org = Organization.objects.filter(name=room.logistics_company.name).first()
+
         shipment = Shipment.objects.create(
             factory=room.factory,
             destination_warehouse=lot.destination_warehouse,
             shipment_type=ShipmentType.FINISHED_GOODS,
             priority=ShipmentPriority.MEDIUM,
-            status=ShipmentStatus.READY_FOR_ASSIGNMENT,
+            status=ShipmentStatus.LOGISTICS_SELECTED,
             created_by=request.user,
-            lot=lot
+            lot=lot,
+            logistics_provider=logistics_org
         )
 
         ShipmentEvent.objects.create(
@@ -151,3 +188,22 @@ class LotQuoteViewSet(viewsets.ModelViewSet):
             "message": "Quote accepted and Shipment generated successfully.",
             "shipment_id": shipment.id
         })
+
+    @action(detail=True, methods=['post'], url_path='reject')
+    def reject_quote(self, request, pk=None):
+        quote = self.get_object()
+        room = quote.room
+
+        if quote.status != QuoteStatus.PENDING:
+            return Response({"success": False, "message": "Quote is not pending."}, status=status.HTTP_400_BAD_REQUEST)
+
+        quote.status = QuoteStatus.REJECTED
+        quote.save()
+
+        ChatMessage.objects.create(
+            room=room,
+            sender=request.user,
+            text=f"We have declined your quote of ₹{quote.price}. Please provide a better offer."
+        )
+
+        return Response({"success": True, "message": "Quote rejected successfully."})

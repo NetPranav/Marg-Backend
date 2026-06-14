@@ -25,10 +25,10 @@ def assign_truck(shipment, truck, performed_by, ip_address=None):
     - Truck must belong to the same organization as the shipment's factory.
     - Shipment must be in READY_FOR_ASSIGNMENT status.
     """
-    # Validation: same organization
-    if truck.organization != shipment.factory.organization:
+    # Validation: same organization or logistics provider
+    if truck.organization != shipment.factory.organization and truck.organization != shipment.logistics_provider:
         raise TruckAssignmentError(
-            'Truck does not belong to the same organization as the factory.'
+            'Truck does not belong to the factory or the assigned logistics provider.'
         )
 
     # Validation: truck availability
@@ -48,8 +48,8 @@ def assign_truck(shipment, truck, performed_by, ip_address=None):
 
     previous_status = shipment.status
 
-    # Transition status
-    transition_shipment(shipment, ShipmentStatus.TRUCK_ASSIGNED)
+    # We do not transition the shipment status here, because DRIVER_ASSIGNED is the formal status 
+    # that handles both. Truck assignment is a prerequisite or parallel step.
 
     # Update shipment
     shipment.assigned_truck = truck
@@ -99,8 +99,8 @@ def unassign_truck(shipment, performed_by, ip_address=None):
 
     previous_status = shipment.status
 
-    # Transition back
-    transition_shipment(shipment, ShipmentStatus.READY_FOR_ASSIGNMENT)
+    # We don't transition shipment status on truck unassign since DRIVER_ASSIGNED is the main status
+    # If a driver is unassigned, it goes back to LOGISTICS_SELECTED.
 
     # Release truck
     truck.status = TruckStatus.AVAILABLE

@@ -36,12 +36,13 @@ class FactoryDashboardView(APIView):
         ).count()
         pending_dispatch = qs.filter(
             status__in=[
-                ShipmentStatus.CREATED,
-                ShipmentStatus.READY_FOR_ASSIGNMENT,
-                ShipmentStatus.TRUCK_ASSIGNED,
+                ShipmentStatus.DRAFT,
+                ShipmentStatus.WAREHOUSE_APPROVED,
+                ShipmentStatus.LOGISTICS_SELECTED,
                 ShipmentStatus.DRIVER_ASSIGNED,
-                ShipmentStatus.DOCK_RESERVED,
-                ShipmentStatus.READY_FOR_DISPATCH,
+                ShipmentStatus.READY_FOR_PICKUP,
+                ShipmentStatus.LOADING_IN_PROGRESS,
+                ShipmentStatus.READY_FOR_TRANSIT,
             ]
         ).count()
         in_transit = qs.filter(status=ShipmentStatus.IN_TRANSIT).count()
@@ -76,12 +77,12 @@ class WarehouseDashboardView(APIView):
 
         incoming = incoming_qs.filter(
             status__in=[
-                ShipmentStatus.DISPATCHED,
+                ShipmentStatus.READY_FOR_TRANSIT,
                 ShipmentStatus.IN_TRANSIT,
-                ShipmentStatus.ARRIVED_AT_WAREHOUSE,
-                ShipmentStatus.WAITING_FOR_DOCK,
-                ShipmentStatus.DOCK_ASSIGNED,
-                ShipmentStatus.UNLOADING,
+                ShipmentStatus.APPROACHING_DESTINATION,
+                ShipmentStatus.ARRIVED_AT_GATE,
+                ShipmentStatus.RECEIVING_IN_PROGRESS,
+                ShipmentStatus.SLOTTING_IN_PROGRESS,
             ]
         ).count()
 

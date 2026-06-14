@@ -2,7 +2,7 @@ from rest_framework import viewsets, permissions
 from drf_spectacular.utils import extend_schema, extend_schema_view
 
 from common.enums import UserRole
-from common.permissions import IsSuperAdmin
+from common.permissions import IsSuperAdmin, IsOrganizationMember
 from .models import Organization
 from .serializers import OrganizationSerializer, OrganizationListSerializer
 
@@ -27,7 +27,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         if self.action in ('create', 'destroy'):
             return [IsSuperAdmin()]
         if self.action == 'partial_update':
-            return [IsSuperAdmin()]
+            return [permissions.IsAuthenticated(), IsOrganizationMember()]
         return [permissions.IsAuthenticated()]
 
     def get_serializer_class(self):

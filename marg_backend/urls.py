@@ -68,6 +68,11 @@ api_v1_patterns = [
     path('transit/shipments/', TransitShipmentsView.as_view(), name='transit-shipments'),
     path('transit/trucks/', TransitTrucksView.as_view(), name='transit-trucks'),
 
+    # Enterprise Platform (Merged)
+    # path('marketplace/', include('marketplace.urls')),
+    # path('freight/', include('chat.urls')), # Chat mapped to freight/ to avoid collisions
+    # path('analytics/', include('analytics.urls')),
+
     # System endpoints
     path('', include('common.urls')),
 

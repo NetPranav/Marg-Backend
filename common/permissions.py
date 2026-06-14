@@ -42,6 +42,46 @@ class IsDriver(BasePermission):
         )
 
 
+class IsAdmin(BasePermission):
+    """Allows access only to Admin (logistics company owner) users."""
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == UserRole.ADMIN
+        )
+
+
+class IsEmployee(BasePermission):
+    """Allows access only to Employee (field operations) users."""
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == UserRole.EMPLOYEE
+        )
+
+
+class IsAdminOrSuperAdmin(BasePermission):
+    """Allows access to ADMIN or SUPER_ADMIN users."""
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN)
+        )
+
+
+class IsAdminOrEmployee(BasePermission):
+    """Allows access to ADMIN or EMPLOYEE users."""
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in (UserRole.ADMIN, UserRole.EMPLOYEE)
+        )
+
+
 class IsSuperAdminOrReadOnly(BasePermission):
     """Super Admins get full access; authenticated users get read-only."""
     def has_permission(self, request, view):
@@ -64,6 +104,20 @@ class IsOrganizationMember(BasePermission):
         obj_org = getattr(obj, 'organization', None)
         if obj_org is None:
             # For objects that ARE organizations
+            obj_org = obj
+        return request.user.organization == obj_org
+
+
+class IsCompanyMember(BasePermission):
+    """
+    Ensures user belongs to the same company/org as the resource.
+    SUPER_ADMIN and ADMIN with matching org bypass.
+    """
+    def has_object_permission(self, request, view, obj):
+        if request.user.role == UserRole.SUPER_ADMIN:
+            return True
+        obj_org = getattr(obj, 'organization', None)
+        if obj_org is None:
             obj_org = obj
         return request.user.organization == obj_org
 

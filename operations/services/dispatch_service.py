@@ -24,7 +24,7 @@ def ready_for_dispatch(shipment, performed_by, ip_address=None):
     Called after truck, driver, and dock are all assigned.
     """
     previous_status = shipment.status
-    transition_shipment(shipment, ShipmentStatus.READY_FOR_DISPATCH)
+    transition_shipment(shipment, ShipmentStatus.LOADING_IN_PROGRESS)
 
     ShipmentEvent.objects.create(
         shipment=shipment,
@@ -64,15 +64,8 @@ def dispatch_shipment(shipment, performed_by, ip_address=None):
 
     previous_status = shipment.status
 
-    # Transition
-    transition_shipment(shipment, ShipmentStatus.DISPATCHED)
-
-    # Record dispatch time
-    shipment.actual_dispatch_time = timezone.now()
-    shipment.save(update_fields=['actual_dispatch_time', 'updated_at'])
-
-    # Auto-transition to IN_TRANSIT
-    transition_shipment(shipment, ShipmentStatus.IN_TRANSIT)
+    # Transition to READY_FOR_TRANSIT (Handoff to Driver)
+    transition_shipment(shipment, ShipmentStatus.READY_FOR_TRANSIT)
 
     # Timeline
     ShipmentEvent.objects.create(

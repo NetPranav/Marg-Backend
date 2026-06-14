@@ -45,11 +45,46 @@ class ShipmentListSerializer(serializers.ModelSerializer):
     """Lightweight list serializer for Shipment tables."""
     factory_name = serializers.CharField(source='factory.name', read_only=True)
     warehouse_name = serializers.SerializerMethodField()
+    truck_reg = serializers.CharField(source='assigned_truck.registration_number', read_only=True, default=None)
+    driver_name = serializers.CharField(source='assigned_driver.user.full_name', read_only=True, default=None)
+    driver_phone = serializers.CharField(source='assigned_driver.user.phone_number', read_only=True, default=None)
+    
+    origin_lat = serializers.DecimalField(source='factory.latitude', max_digits=9, decimal_places=6, read_only=True)
+    origin_lng = serializers.DecimalField(source='factory.longitude', max_digits=9, decimal_places=6, read_only=True)
+    dest_lat = serializers.DecimalField(source='destination_warehouse.latitude', max_digits=9, decimal_places=6, read_only=True)
+    dest_lng = serializers.DecimalField(source='destination_warehouse.longitude', max_digits=9, decimal_places=6, read_only=True)
 
     def get_warehouse_name(self, obj):
         wh = obj.destination_warehouse
         if wh:
             return f"{wh.name} ({wh.city})" if wh.city else wh.name
+        return None
+
+    estimated_revenue = serializers.SerializerMethodField()
+    total_weight_kg = serializers.SerializerMethodField()
+    eta = serializers.SerializerMethodField()
+
+    def get_estimated_revenue(self, obj):
+        if hasattr(obj, 'lot') and obj.lot:
+            from logistics.models import LotQuote
+            from common.enums import QuoteStatus
+            quote = LotQuote.objects.filter(room__lot=obj.lot, status=QuoteStatus.ACCEPTED).first()
+            if quote:
+                return quote.price
+        return None
+
+    def get_total_weight_kg(self, obj):
+        if hasattr(obj, 'lot') and obj.lot:
+            return sum([p.weight * p.quantity for p in obj.lot.parcels.all()])
+        return None
+
+    def get_eta(self, obj):
+        if hasattr(obj, 'lot') and obj.lot:
+            from logistics.models import LotQuote
+            from common.enums import QuoteStatus
+            quote = LotQuote.objects.filter(room__lot=obj.lot, status=QuoteStatus.ACCEPTED).first()
+            if quote:
+                return f"{quote.estimated_delivery_hours} hrs"
         return None
 
     class Meta:
@@ -58,7 +93,10 @@ class ShipmentListSerializer(serializers.ModelSerializer):
             'id', 'shipment_number',
             'factory_name', 'warehouse_name',
             'shipment_type', 'priority', 'status',
-            'expected_arrival_time', 'created_at',
+            'expected_arrival_time', 'created_at', 'total_distance_km',
+            'truck_reg', 'driver_name', 'driver_phone',
+            'estimated_revenue', 'total_weight_kg', 'eta',
+            'origin_lat', 'origin_lng', 'dest_lat', 'dest_lng'
         )
 
 
@@ -90,12 +128,16 @@ class LotSerializer(serializers.ModelSerializer):
     factory_name = serializers.CharField(source='factory.name', read_only=True)
     destination_name = serializers.SerializerMethodField()
     assigned_logistics_name = serializers.CharField(source='assigned_logistics_company.name', read_only=True, default=None)
+    total_weight = serializers.SerializerMethodField()
 
     def get_destination_name(self, obj):
         wh = obj.destination_warehouse
         if wh:
             return f"{wh.name} ({wh.city})" if wh.city else wh.name
         return None
+    
+    def get_total_weight(self, obj):
+        return sum([p.weight * p.quantity for p in obj.parcels.all()])
     
     class Meta:
         model = Lot

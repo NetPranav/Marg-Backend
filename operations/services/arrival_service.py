@@ -26,7 +26,7 @@ def mark_arrived(shipment, performed_by, ip_address=None):
     """
     previous_status = shipment.status
 
-    transition_shipment(shipment, ShipmentStatus.ARRIVED_AT_WAREHOUSE)
+    transition_shipment(shipment, ShipmentStatus.ARRIVED_AT_GATE)
 
     shipment.actual_arrival_time = timezone.now()
     shipment.save(update_fields=['actual_arrival_time', 'updated_at'])
@@ -73,12 +73,10 @@ def mark_arrived(shipment, performed_by, ip_address=None):
     ).first()
 
     if active_reservation:
-        # Dock was pre-reserved, transition directly to DOCK_ASSIGNED
-        transition_shipment(shipment, ShipmentStatus.DOCK_ASSIGNED)
+        # Update dock status to OCCUPIED
         active_reservation.check_in_time = timezone.now()
         active_reservation.save(update_fields=['check_in_time', 'updated_at'])
 
-        # Update dock status to OCCUPIED
         dock = active_reservation.dock
         dock.status = DockStatus.OCCUPIED
         dock.save(update_fields=['status', 'updated_at'])
@@ -90,9 +88,6 @@ def mark_arrived(shipment, performed_by, ip_address=None):
             performed_by=performed_by,
             metadata={'dock_id': dock.id, 'dock_number': dock.dock_number},
         )
-    else:
-        # No reservation — go to WAITING_FOR_DOCK
-        transition_shipment(shipment, ShipmentStatus.WAITING_FOR_DOCK)
 
     return shipment
 
@@ -101,7 +96,7 @@ def start_unloading(shipment, performed_by, ip_address=None):
     """Start the unloading process at the assigned dock."""
     previous_status = shipment.status
 
-    transition_shipment(shipment, ShipmentStatus.UNLOADING)
+    transition_shipment(shipment, ShipmentStatus.RECEIVING_IN_PROGRESS)
 
     ShipmentEvent.objects.create(
         shipment=shipment,

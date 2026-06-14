@@ -45,13 +45,13 @@ class TransitLiveView(APIView):
             dock_qs = DockBay.objects.none()
 
         in_transit = shipment_qs.filter(status=ShipmentStatus.IN_TRANSIT).count()
-        dispatched = shipment_qs.filter(status=ShipmentStatus.DISPATCHED).count()
+        ready_for_transit = shipment_qs.filter(status=ShipmentStatus.READY_FOR_TRANSIT).count()
         arrived = shipment_qs.filter(
             status__in=[
-                ShipmentStatus.ARRIVED_AT_WAREHOUSE,
-                ShipmentStatus.WAITING_FOR_DOCK,
-                ShipmentStatus.DOCK_ASSIGNED,
-                ShipmentStatus.UNLOADING,
+                ShipmentStatus.APPROACHING_DESTINATION,
+                ShipmentStatus.ARRIVED_AT_GATE,
+                ShipmentStatus.RECEIVING_IN_PROGRESS,
+                ShipmentStatus.SLOTTING_IN_PROGRESS,
             ]
         ).count()
 
@@ -79,9 +79,9 @@ class TransitLiveView(APIView):
             'data': {
                 'shipments': {
                     'in_transit': in_transit,
-                    'dispatched': dispatched,
+                    'ready_for_transit': ready_for_transit,
                     'at_warehouse': arrived,
-                    'total_active': in_transit + dispatched + arrived,
+                    'total_active': in_transit + ready_for_transit + arrived,
                 },
                 'fleet': {
                     'total_trucks': total_trucks,
@@ -133,12 +133,12 @@ class TransitShipmentsView(APIView):
 
         active = qs.filter(
             status__in=[
-                ShipmentStatus.DISPATCHED,
+                ShipmentStatus.READY_FOR_TRANSIT,
                 ShipmentStatus.IN_TRANSIT,
-                ShipmentStatus.ARRIVED_AT_WAREHOUSE,
-                ShipmentStatus.WAITING_FOR_DOCK,
-                ShipmentStatus.DOCK_ASSIGNED,
-                ShipmentStatus.UNLOADING,
+                ShipmentStatus.APPROACHING_DESTINATION,
+                ShipmentStatus.ARRIVED_AT_GATE,
+                ShipmentStatus.RECEIVING_IN_PROGRESS,
+                ShipmentStatus.SLOTTING_IN_PROGRESS,
             ]
         ).select_related(
             'factory', 'destination_warehouse',

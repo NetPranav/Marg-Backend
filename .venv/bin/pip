@@ -1,5 +1,5 @@
 #!/bin/sh
-'''exec' "/Users/pranav/Project Folder/Aegis Logistics/marg-backend/.venv/bin/python3" "$0" "$@"
+'''exec' "/Users/pranav/Project Folder/Marg-Prnv/marg-backend/.venv/bin/python3" "$0" "$@"
 ' '''
 # -*- coding: utf-8 -*-
 import re

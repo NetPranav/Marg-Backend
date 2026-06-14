@@ -26,10 +26,10 @@ def assign_driver(shipment, driver, performed_by, ip_address=None):
     - Driver license must not be expired.
     - Shipment must be in TRUCK_ASSIGNED status.
     """
-    # Validation: same organization
-    if driver.organization != shipment.factory.organization:
+    # Validation: same organization or logistics provider
+    if driver.organization != shipment.factory.organization and driver.organization != shipment.logistics_provider:
         raise DriverAssignmentError(
-            'Driver does not belong to the same organization as the factory.'
+            'Driver does not belong to the factory or the assigned logistics provider.'
         )
 
     # Validation: driver availability
@@ -107,7 +107,7 @@ def unassign_driver(shipment, performed_by, ip_address=None):
     previous_status = shipment.status
 
     # Transition back
-    transition_shipment(shipment, ShipmentStatus.TRUCK_ASSIGNED)
+    transition_shipment(shipment, ShipmentStatus.LOGISTICS_SELECTED)
 
     # Release driver
     driver.is_available = True

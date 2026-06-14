@@ -74,6 +74,8 @@ class ShipmentViewSet(viewsets.ModelViewSet):
             return qs.filter(destination_warehouse__organization=user.organization)
         if user.role == UserRole.DRIVER:
             return qs.filter(assigned_driver__user=user)
+        if user.role == UserRole.ADMIN:
+            return qs.filter(logistics_provider=user.organization)
         return qs.none()
 
     def create(self, request, *args, **kwargs):
@@ -225,8 +227,8 @@ class ShipmentViewSet(viewsets.ModelViewSet):
         shipment = self.get_object()
 
         try:
-            # Auto-transition through READY_FOR_DISPATCH if currently at DOCK_RESERVED
-            if shipment.status == ShipmentStatus.DOCK_RESERVED:
+            # Auto-transition through READY_FOR_DISPATCH if currently at DOCK_RESERVED or DRIVER_ASSIGNED
+            if shipment.status in [ShipmentStatus.DOCK_RESERVED, ShipmentStatus.DRIVER_ASSIGNED]:
                 ready_for_dispatch(shipment, request.user, ip_address=get_client_ip(request))
 
             dispatch_shipment(shipment, request.user, ip_address=get_client_ip(request))
@@ -277,6 +279,64 @@ class ShipmentViewSet(viewsets.ModelViewSet):
         return Response({
             'success': True,
             'message': 'Unloading started.',
+            'data': ShipmentSerializer(shipment).data,
+        })
+
+    @extend_schema(tags=['Shipment Operations'], summary='Driver accepts cargo')
+    @action(detail=True, methods=['post'], url_path='accept-cargo')
+    def accept_cargo_action(self, request, pk=None):
+        shipment = self.get_object()
+        
+        # We can implement a separate cargo acceptance if needed,
+        # but for now we just log it as an event.
+        ShipmentEvent.objects.create(
+            shipment=shipment,
+            event_type=ShipmentEventType.STATUS_CHANGED,
+            description='Driver has confirmed cargo receipt (Shipment No, Seal, Parcels verified).',
+            performed_by=request.user,
+        )
+
+        return Response({
+            'success': True,
+            'message': 'Cargo accepted.',
+            'data': ShipmentSerializer(shipment).data,
+        })
+
+    @extend_schema(tags=['Shipment Operations'], summary='Driver starts trip')
+    @action(detail=True, methods=['post'], url_path='start-transit')
+    def start_transit_action(self, request, pk=None):
+        shipment = self.get_object()
+
+        try:
+            # Transition from READY_FOR_TRANSIT to IN_TRANSIT
+            transition_shipment(shipment, ShipmentStatus.IN_TRANSIT)
+            
+            # Record transit start time if we want to use actual_dispatch_time
+            from django.utils import timezone
+            shipment.actual_dispatch_time = timezone.now()
+            shipment.save(update_fields=['actual_dispatch_time', 'updated_at'])
+
+            # Update Truck status
+            if shipment.assigned_truck:
+                from common.enums import TruckStatus
+                shipment.assigned_truck.status = TruckStatus.IN_TRANSIT
+                shipment.assigned_truck.save(update_fields=['status', 'updated_at'])
+
+            ShipmentEvent.objects.create(
+                shipment=shipment,
+                event_type=ShipmentEventType.DISPATCHED,
+                description='Driver started the trip. Transit begun.',
+                performed_by=request.user,
+            )
+        except InvalidTransitionError as e:
+            return Response(
+                {'success': False, 'message': str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({
+            'success': True,
+            'message': 'Transit started successfully.',
             'data': ShipmentSerializer(shipment).data,
         })
 
@@ -404,10 +464,68 @@ class LotViewSet(viewsets.ModelViewSet):
             return qs.all()
         if user.role == UserRole.FACTORY_MANAGER:
             return qs.filter(factory__organization=user.organization)
+        if user.role == UserRole.ADMIN:
+            return qs.exclude(status='ACCEPTED')
         return qs.none()
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+    @action(detail=True, methods=['post'], url_path='submit-quote')
+    def submit_quote(self, request, pk=None):
+        from logistics.models import ChatRoom, LotQuote, LogisticsCompany
+        from common.enums import QuoteStatus
+        
+        lot = self.get_object()
+        user = request.user
+        
+        # Ensure the user is a logistics admin
+        if user.role != UserRole.ADMIN:
+            return Response({'success': False, 'message': 'Only Logistics Admins can submit quotes.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        # Find the logistics company
+        company = LogisticsCompany.objects.filter(name=user.organization.name).first()
+        if not company:
+            # Create a LogisticsCompany entry if it doesn't exist
+            company = LogisticsCompany.objects.create(
+                name=user.organization.name,
+                contact_email=user.email,
+                contact_phone=user.phone_number or ''
+            )
+            
+        # Get or create chat room
+        room, created = ChatRoom.objects.get_or_create(
+            factory=lot.factory,
+            logistics_company=company,
+            lot=lot
+        )
+        
+        # Create the quote
+        price = request.data.get('bid_amount', 0)
+        estimated_hours = request.data.get('estimated_delivery_hours', 24)
+        notes = request.data.get('notes', '')
+        
+        quote = LotQuote.objects.create(
+            room=room,
+            price=price,
+            estimated_delivery_hours=estimated_hours,
+            special_conditions=notes,
+            status=QuoteStatus.PENDING
+        )
+        
+        # Send a chat message
+        from logistics.models import ChatMessage
+        ChatMessage.objects.create(
+            room=room,
+            sender=user,
+            is_from_logistics=True,
+            text=f"We have submitted a quote of ₹{price} for this load. {notes}"
+        )
+        
+        return Response({
+            'success': True,
+            'message': 'Quote submitted successfully.'
+        })
 
 
 @extend_schema_view(
